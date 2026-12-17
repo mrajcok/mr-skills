@@ -90,7 +90,7 @@ def report(title, body, open_issues):
 
 def main():
     if sys.argv[1:] not in ([], ["--issues"]):
-        sys.exit(__doc__.strip())
+        sys.exit((__doc__ or "").strip())
     make_issues = bool(sys.argv[1:])
     open_issues = {}
     if make_issues:
