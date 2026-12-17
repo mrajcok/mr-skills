@@ -42,6 +42,30 @@ In either agent:
 Each skill has a `lineage.yml` that lists its sources: the repo, the folder, the commit it was derived from, the last
 commit reviewed since, and what was taken.
 
+Every Monday, a [GitHub Action](.github/workflows/lineage.yml) looks for newer commits to each source's folder, and
+opens an issue labelled `lineage` for each source that has changed. To check at any time, without opening issues (needs
+`gh` and PyYAML):
+
+```bash
+python3 scripts/check_lineage.py
+```
+
+To clear a `lineage` issue:
+
+1. Read the new commits that it lists, and take what is useful into the skill, or nothing.
+2. In the skill's `lineage.yml`, set that source's `reviewed` to the commit that the issue gives. If you took something,
+   set `derived-from` to the same commit, and update `took` if it no longer fits.
+3. Push the change, then close the issue. If `reviewed` isn't updated, the next check opens a new one.
+
+If more commits arrive while an issue is open, the check updates that issue. If a source can't be checked, for example
+because its folder has moved, the Action's run fails and its log says why: correct `repo`, `path` or `reviewed`.
+
+The check has two limits:
+
+- GitHub turns off scheduled Actions in a public repo after 60 days without activity. Turn it back on from the repo's
+  Actions tab.
+- It watches only each source's folder, so it doesn't notice a new or changed license at the top of the source's repo.
+
 `mr-drill-with-docs` is adapted from `grilling` and `domain-modeling` in
 [mattpocock/skills](https://github.com/mattpocock/skills) by Matt Pocock, and builds on ideas from
 [`lplan`](https://github.com/lucasmeijer/lucas-skills) by Lucas Meijer.
