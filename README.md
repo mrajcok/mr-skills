@@ -30,12 +30,16 @@ In either agent:
 ```
 
 1. The agent researches the ticket and proposes an answer for each decision.
-2. A page shows the proposals, the most consequential first, with the rationale and alternatives folded away.
+2. The agent's reply lists the proposals, the most consequential first, each with a one-line rationale and its
+   alternatives in a few words. A page shows the same proposals with the full rationale and alternatives folded away.
 3. You accept proposals, choose alternatives or comment, then paste the reply that the page makes into the session. You
-   can also type a short reply, such as `yes` or `3a`.
+   can also type a short reply, such as `yes` or `3a`, or `why 3` to see the full rationale and alternatives of 3.
 4. The agent proposes the next round, until nothing is open. If you change an answer, it reconsiders only the proposals
    that depend on it.
 5. After you approve them, it writes the glossary terms and ADRs.
+
+A UI that shows the page itself can start the skill with `--ui`, such as `/mr-drill-with-docs --ui #42`. The replies
+then leave the rationale and alternatives to the page.
 
 ## Lineage
 

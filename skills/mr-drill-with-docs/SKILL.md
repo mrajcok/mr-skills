@@ -10,6 +10,8 @@ Reach a shared understanding of what to build and how, before any code changes. 
 
 Until the user approves the result, change nothing in the repo.
 
+If the skill's arguments include `--ui`, the skill is running with a UI that shows the user the drill's page. The rest of the arguments name the ticket or topic. `--ui` changes only what your replies show (step 3).
+
 ## 1. Research
 
 If the user names a ticket, read its body and comments. Read the code it touches, `GLOSSARY.md` and the ADRs in that area.
@@ -67,13 +69,18 @@ Keep the whole drill in one file, `~/.local/state/mr-drill/<repo>-<ticket or top
 - `summary` is your one-line reading of the user's last reply. Leave it empty in round 1.
 - All text is plain text.
 
-Then run `python3 <this skill's folder>/render.py <path to drill.json>`. It checks the file and writes `drill.html` beside it. Fix whatever it reports.
+Then run `python3 <this skill's folder>/render.py <path to drill.json>`. It checks the file and writes `drill.html` beside it, a page with the rationale and alternatives in fold-outs. Fix whatever it reports.
 
-In your reply, give:
+Without `--ui`, the user must be able to answer from your reply alone, without opening the page. In your reply, give:
 
 1. From round 2 on, one line with how you read the last reply and which numbers are still open.
-2. The open proposals: number, title and proposal only. Leave the rationale and alternatives to the page.
-3. The location of the page, as the script printed it.
+2. Each open proposal:
+   - Its number, title and proposal.
+   - **Why:** the rationale cut to one short line.
+   - Each alternative as its letter and a few words, such as `A: build it in the browser; fails on large reports`.
+
+   With `--ui`, give the number, title and proposal only: the page shows the rest.
+3. The location of the page, as the script printed it, in one line.
 4. In round 1 only, this table:
 
    | Reply | Meaning |
@@ -82,6 +89,7 @@ In your reply, give:
    | `yes to 4` | Accept the open ones down to 4; the rest stay open |
    | `3a` | Choose alternative A for 3, and accept the open ones above it |
    | `3: <comment>` | Push back on 3, and accept the open ones above it |
+   | `why 3` | Show the full rationale and alternatives of 3; `why` alone shows them for every open proposal |
    | `done` | Accept every open proposal and go to the last step |
 
 Then wait.
@@ -93,6 +101,7 @@ Replies will be terse. Work out the intent rather than asking about it; your one
 - Assume that the user read no further than the last proposal they mention. Those below it stay open.
 - A reply copied from the page names each proposal that was open, so take it literally. `open` there means undecided.
 - The user can change a decided proposal at any time, by its number.
+- `why` asks for detail and decides nothing. Print the full rationale and alternatives from `drill.json`, as written there, and wait. If the same reply also answers proposals, apply those answers as usual.
 
 **When an answer differs from what was proposed, or a decided one changes,** revisit everything that depends on it, directly or through others. Rewrite, drop or reopen only what no longer holds. Leave every other decision alone, and say which ones you reopened and why.
 
