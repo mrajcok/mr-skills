@@ -1,0 +1,36 @@
+# The skills this one was derived from.
+#
+# derived-from: the last commit to the source's folder when its ideas or text were taken.
+# reviewed:     the last commit to that folder that was looked at since, whether or not anything was taken.
+#               A source has news when its folder has commits after this one.
+
+sources:
+  - name: lplan
+    repo: lucasmeijer/lucas-skills
+    path: skills/lplan
+    derived-from: a88a58ba05e3617085420d5f71d12cced00104b9
+    reviewed: a88a58ba05e3617085420d5f71d12cced00104b9
+    license: none   # so ideas only, in new words; don't copy its text
+    took: >-
+      Proposals instead of questions, lettered alternatives, rationale in fold-outs,
+      most consequential first, and terse replies that accept what comes before.
+
+  - name: grilling
+    repo: mattpocock/skills
+    path: skills/productivity/grilling
+    derived-from: 1fffdf0c54d934d4cde43044cdf7477ec5284dfd
+    reviewed: 1fffdf0c54d934d4cde43044cdf7477ec5284dfd
+    license: MIT
+    took: >-
+      Decisions that depend on each other, worked through in rounds; facts are the agent's job
+      and decisions the user's; and the test for when it is finished.
+
+  - name: domain-modeling
+    repo: mattpocock/skills
+    path: skills/engineering/domain-modeling
+    derived-from: de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e
+    reviewed: de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e
+    license: MIT
+    took: >-
+      Challenging vague terms, contradictions and edge cases, and the glossary and ADR formats
+      and rules. Changed: docs are written at the end, not as each decision is made.

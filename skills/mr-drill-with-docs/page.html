@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drill</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#fbfbf9, #17181a);
+    --card: light-dark(#ffffff, #202225);
+    --text: light-dark(#1d1f21, #e6e6e3);
+    --soft: light-dark(#5d6166, #a3a7ac);
+    --line: light-dark(#dcdcd6, #383b40);
+    --accent: light-dark(#1f5f8b, #7cb8e0);
+    --on-accent: light-dark(#ffffff, #10202b);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 46rem; margin: 0 auto; padding: 2rem 1rem 14rem; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  h2 { font-size: 1rem; margin: 2rem 0 .5rem; }
+  h3 { font-size: 1.05rem; margin: 0; }
+  p { margin: .4rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .soft { color: var(--soft); font-size: .875rem; }
+  article { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1rem; margin: .75rem 0; }
+  details { margin: .6rem 0; }
+  summary { cursor: pointer; color: var(--accent); }
+  ol { list-style: none; padding: 0; margin: .4rem 0; }
+  .choices { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+  button { font: inherit; font-size: .875rem; padding: .3rem .75rem; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+  button[aria-pressed="true"], #copy { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  textarea { font: inherit; font-size: .9rem; width: 100%; margin-top: .5rem; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  footer { position: fixed; inset: auto 0 0; background: var(--card); border-top: 1px solid var(--line); }
+  footer > div { max-width: 46rem; margin: 0 auto; padding: .75rem 1rem; }
+  footer .choices { margin-top: .5rem; align-items: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title"></h1>
+  <p class="soft" id="about"></p>
+  <p id="summary"></p>
+  <section id="open"></section>
+  <section id="decided"></section>
+  <section id="dropped"></section>
+</main>
+<footer><div>
+  <label class="soft" for="reply">Your reply, to paste into the session</label>
+  <textarea id="reply" rows="3" readonly></textarea>
+  <div class="choices">
+    <button id="copy" type="button">Copy reply</button>
+    <button id="all" type="button">Accept the undecided ones</button>
+    <span class="soft" id="count" role="status"></span>
+  </div>
+</div></footer>
+
+<script type="application/json" id="data">__DRILL__</script>
+<script>
+const drill = JSON.parse(document.getElementById("data").textContent);
+const byId = id => document.getElementById(id);
+const answers = new Map(); // proposal number -> {choice, comment}
+
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+// Every proposal that depends on this one, directly or through others.
+function dependents(id) {
+  const found = new Set();
+  const visit = n => drill.proposals.forEach(p => {
+    if ((p.depends_on || []).includes(n) && p.status !== "dropped" && !found.has(p.id)) {
+      found.add(p.id);
+      visit(p.id);
+    }
+  });
+  visit(id);
+  return [...found].sort((a, b) => a - b);
+}
+
+function card(p) {
+  const box = el("article");
+  box.id = "p" + p.id;
+  box.append(el("h3", `${p.id}. ${p.title}`), el("p", p.proposal));
+  if (p.answer) box.append(el("p", `Decided: ${p.answer}`));
+
+  const why = el("details");
+  why.append(el("summary", "Why, and what else"), el("p", p.rationale));
+  const alternatives = p.alternatives || [];
+  if (alternatives.length) {
+    const list = el("ol");
+    alternatives.forEach(a => {
+      const item = el("li");
+      item.append(el("p", `${a.key}. ${a.text}`));
+      list.append(item);
+    });
+    why.append(list);
+  }
+  box.append(why);
+
+  const links = [];
+  if ((p.depends_on || []).length) links.push(`Assumes ${p.depends_on.join(", ")}`);
+  const after = dependents(p.id);
+  if (after.length) links.push(`A different answer may change ${after.join(", ")}`);
+  if (links.length) box.append(el("p", links.join(". ") + ".", "soft"));
+
+  if (p.status === "dropped") return box;
+
+  const answer = { choice: "", comment: "" };
+  answers.set(p.id, answer);
+  const row = el("div", "", "choices");
+  const choices = [["yes", p.status === "open" ? "Accept" : "Back to the proposal"]]
+    .concat(alternatives.map(a => [a.key, `Choose ${a.key}`]));
+  choices.forEach(([choice, label]) => {
+    const button = el("button", label);
+    button.type = "button";
+    button.dataset.choice = choice;
+    button.setAttribute("aria-pressed", "false");
+    button.onclick = () => choose(box, answer, answer.choice === choice ? "" : choice);
+    row.append(button);
+  });
+  const comment = el("textarea");
+  comment.rows = 1;
+  comment.placeholder = "Comment";
+  comment.setAttribute("aria-label", `Comment on ${p.id}`);
+  comment.oninput = () => { answer.comment = comment.value.trim().replace(/\s+/g, " "); update(); };
+  box.append(row, comment);
+  return box;
+}
+
+function choose(box, answer, choice) {
+  answer.choice = choice;
+  box.querySelectorAll("button").forEach(b =>
+    b.setAttribute("aria-pressed", String(b.dataset.choice === choice)));
+  update();
+}
+
+function update() {
+  const lines = [];
+  let open = 0;
+  drill.proposals.forEach(p => {
+    const a = answers.get(p.id);
+    if (!a) return;
+    const answered = a.choice || a.comment;
+    if (p.status === "open" && !answered) { open++; lines.push(`${p.id} open`); return; }
+    if (!answered) return; // A decided proposal that the user left alone.
+    const choice = a.choice && a.choice !== "yes" ? `${p.id}${a.choice.toLowerCase()}` : a.choice ? `${p.id} yes` : `${p.id}`;
+    lines.push(a.comment ? `${choice}: ${a.comment}` : choice);
+  });
+  byId("reply").value = lines.join("\n");
+  byId("count").textContent = open ? `${open} undecided` : "All answered";
+}
+
+document.title = byId("title").textContent = drill.title;
+byId("about").textContent = [drill.source, `Round ${drill.round}`].filter(Boolean).join(" · ");
+byId("summary").textContent = drill.summary || "";
+for (const [status, heading] of [["open", "Open proposals"], ["decided", "Decided"], ["dropped", "Dropped"]]) {
+  const some = drill.proposals.filter(p => p.status === status);
+  if (some.length) byId(status).append(el("h2", heading), ...some.map(card));
+}
+byId("all").onclick = () => drill.proposals.forEach(p => {
+  const a = answers.get(p.id);
+  if (p.status === "open" && !a.choice && !a.comment) choose(byId("p" + p.id), a, "yes");
+});
+byId("copy").onclick = async () => {
+  const reply = byId("reply");
+  reply.select();
+  try { await navigator.clipboard.writeText(reply.value); } catch { document.execCommand("copy"); }
+  byId("count").textContent = "Copied";
+};
+update();
+</script>
+</body>
+</html>
