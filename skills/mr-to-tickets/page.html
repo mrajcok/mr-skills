@@ -78,10 +78,10 @@ function el(tag, text, className) {
   return node;
 }
 
-// The tickets that this one directly blocks, and are not dropped.
-function blocks(id) {
+// The tickets that this one directly blocks. Dropped tickets are left out, unless this one is dropped too.
+function blocks(id, withDropped) {
   return plan.tickets
-    .filter(t => t.status !== "dropped" && (t.blocked_by || []).includes(id))
+    .filter(t => (withDropped || t.status !== "dropped") && (t.blocked_by || []).includes(id))
     .map(t => t.id);
 }
 
@@ -103,12 +103,12 @@ function card(t) {
     box.append(fold);
   }
 
-  if (t.status === "dropped") return box;
   const links = [];
   if ((t.blocked_by || []).length) links.push(`Blocked by ${t.blocked_by.join(", ")}`);
-  const after = blocks(t.id);
+  const after = blocks(t.id, t.status === "dropped");
   if (after.length) links.push(`Blocks ${after.join(", ")}`);
   if (links.length) box.append(el("p", links.join(". ") + ".", "soft"));
+  if (t.status === "dropped") return box;
 
   const answer = { choice: "", how: "", comment: "", blockers: [...(t.blocked_by || [])] };
   answers.set(t.id, answer);
@@ -146,12 +146,12 @@ function card(t) {
   group.append(el("legend", `Ticket ${t.id} is blocked by`, "soft"));
   ids().filter(other => other !== t.id).forEach(other => {
     const label = el("label", "", "pick");
-    const box2 = document.createElement("input");
-    box2.type = "checkbox";
-    box2.value = other;
-    box2.checked = answer.blockers.includes(other);
-    box2.onchange = () => setBlocker(t.id, other, box2);
-    label.append(box2, ` ${other}`);
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.value = other;
+    checkbox.checked = answer.blockers.includes(other);
+    checkbox.onchange = () => setBlocker(t.id, other, checkbox);
+    label.append(checkbox, ` ${other}`);
     group.append(label);
   });
   fold.append(group);

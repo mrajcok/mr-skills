@@ -10,6 +10,8 @@ Split a spec into **tickets**: thin vertical slices, each naming the tickets tha
 
 If the skill's arguments include `--ui`, the skill is running with a UI that shows the user the tickets' page. The rest of the arguments name the spec. `--ui` changes only what your replies show (step 3).
 
+A **spec** is the issue that describes the work; it carries the label `spec`, and `needs-tickets` while it has no tickets yet. Publishing removes `needs-tickets`. The ticket layout in step 6 is "Matt's template": the `to-tickets` skill in `mattpocock/skills`, which this skill adapts.
+
 Nothing is published until the user replies `publish` with no ticket open (step 6). Tickets go to GitHub Issues, with `gh`, and nowhere else.
 
 ## 1. Research
@@ -45,7 +47,9 @@ Show every ticket after the tickets that block it.
 
 ## 3. Present the round
 
-Keep the whole session in one file, `~/.local/state/mr-to-tickets/<repo>-<spec>/tickets.json`:
+Keep the whole session in one file, `~/.local/state/mr-to-tickets/<repo>-<spec>/tickets.json`. `<repo>-<spec>` is the `source` with `/` and `#` made `-`, so `owner/repo#42` gives `owner-repo-42`: the same on every run.
+
+**On a fresh start**, work out `source` first. For a GitHub issue of the current repo it is `owner/repo#number`, such as `owner/repo#42`. If the spec isn't a GitHub issue of the current repo, ask the user what to use, and don't go on without an answer. Then look for that folder's `tickets.json`. If it exists, read it and continue from it (this is how a rerun after a stopped publish works): tell the user the round and what is open, and take their reply from step 4, or from step 5 or 6 if nothing is open. Only if it doesn't exist, start with step 1.
 
 ```json
 {
@@ -68,12 +72,13 @@ Keep the whole session in one file, `~/.local/state/mr-to-tickets/<repo>-<spec>/
 }
 ```
 
-- The order of `tickets` is the order shown.
+- The order of `tickets` is the order shown. After every merge or split, and before publishing, put `tickets` in an order where each ticket follows its blockers. New tickets go after the last of their blockers, and as early as that allows.
 - `status` is `open`, `accepted` or `dropped`.
 - `answer` says what became of the ticket, such as `merged into 7`, `split into 8 and 9`, or the user's own words.
 - `issue` stays empty until the ticket is published (step 6); then it is the issue number, as a number.
-- `summary` is your one-line reading of the user's last reply. Leave it empty in round 1.
-- A merge or split adds new tickets with new numbers and marks the old ones `dropped`, with an answer naming the new ones.
+- `round` goes up by one each round.
+- `summary` is your one-line reading of the user's last reply, rewritten each round. Leave it empty in round 1.
+- A merge or split adds new tickets with new numbers and marks the old ones `dropped`, with an answer naming the new ones. A dropped ticket needs only its `id`, `status` and `answer`.
 - All text is plain text.
 
 Then run `python3 <this skill's folder>/render.py <path to tickets.json>`. It checks the file and writes `tickets.html` beside it. Fix whatever it reports.
@@ -106,15 +111,17 @@ Then wait.
 Replies will be terse. Work out the intent rather than asking about it; your one-line reading lets the user correct you.
 
 - Assume that the user read no further than the last ticket they mention. Those below it stay open.
-- A reply copied from the page has one line per ticket and names every open one, so take it literally. `3 open` there means undecided.
+- A reply copied from the page has one line per ticket and names every open one, so take it literally. In it, `yes to 3` and `3: <comment>` concern ticket 3 only, not the tickets above it, and `3 open` means undecided.
+- A reply that combines `publish` with other answers: apply nothing, and ask the user to send `publish` alone.
 - The user can change an accepted ticket at any time, by its number.
 - `why` asks for detail and decides nothing. Print the acceptance criteria and the reasons for the blockers from `tickets.json`, and wait. If the same reply also answers tickets, apply those answers as usual.
 - `publish` is step 6. Nothing is published on any other reply, including `yes`.
-- A merge, split or drop marks the old tickets `dropped` and adds the new ones, which are open. A merged ticket is blocked by everything that blocked the tickets it replaces, except each other.
+- A merge, split or drop marks the old tickets `dropped` and adds the new ones, which are open. A merged ticket is blocked by everything that blocked the tickets it replaces, except each other. Each new ticket of a split is blocked by everything that blocked the old one; if the new tickets build on each other, the later ones are also blocked by the earlier ones. The new ticket that finishes the old one's work takes over its dependents (they point at it, as below).
+- The user may reopen, change or drop a ticket that already has an `issue` (it was published). Say what that means: the GitHub issue exists already and this skill won't change it unasked. Ask whether to edit the GitHub issue to match, or close it, and do either only on their say-so; never edit or close it on your own. `render.py` rejects an `issue` on a ticket that isn't accepted, so don't leave that state: once the user has answered, change the ticket's status, and if the issue is to be left alone or closed, clear the `issue` number only after telling the user that the issue is no longer tracked here. Wait for the answer before touching `tickets.json`.
 
 **When a ticket is merged, split or dropped,** every ticket it blocked needs fixing. Point its blockers at the new tickets that now hold the work, or remove them if nothing now gates it. If the meaning of such a ticket changed, reopen it. Do the same for an accepted ticket whose blockers the user changed in a way that alters its scope. Say in your next reply which tickets you reopened and why. Leave every other ticket alone.
 
-Then propose the next round: the tickets still open, plus any new ones. The breakdown is agreed when nothing is open.
+After every merge or split, put `tickets` in order again (step 3). Then propose the next round: the tickets still open, plus any new ones. The breakdown is agreed when nothing is open.
 
 ## 5. Agreed
 
@@ -122,13 +129,13 @@ When nothing is open, say that the breakdown is agreed, list the accepted ticket
 
 ## 6. Publish
 
-Only on a reply of `publish`. If any ticket is still open, refuse: name the open ones by number and title, publish nothing, and go back to step 4. Dropped tickets are never published. The user's `publish` approves the whole list: mark every remaining `accepted` ticket as is, and ask nothing more.
+Only on a reply of `publish`. If any ticket is still open, refuse: name the open ones by number and title, publish nothing, and go back to step 4. Dropped tickets are never published. The user's `publish` approves the whole list as it is: no ticket changes status at publish, and ask nothing more. Put `tickets` in blockers-first order before you start.
 
 Work with `gh`, using only shell commands, so that it works the same in Claude Code and Copilot CLI. Write multi-line text to a temporary file and pass it with `--body-file`. Let `gh` infer the repo, or pass `--repo`. `<spec>` is the spec's number from `source`.
 
 **Set up once**
 
-- The ready label: the label that the repo's triage label mapping (`docs/agents/triage-labels.md`) gives for an implementation ticket that an agent can pick up. With no such mapping, use `ready-for-agent`. If `gh label list` shows no such label, stop and tell the user; don't invent labels.
+- The ready label: the label that the repo's triage label mapping (`docs/agents/triage-labels.md`) gives for an implementation ticket that an agent can pick up. With no such mapping, use `ready-for-agent`. If `gh label list --limit 200` shows no such label, stop and tell the user; don't invent labels.
 - The spec's title, for each body's parent line.
 - The database id of every issue you link to: `gh api repos/<owner>/<repo>/issues/<n> --jq .id`. It is not the issue number or the `node_id`.
 
@@ -152,11 +159,11 @@ Work with `gh`, using only shell commands, so that it works the same in Claude C
 
 The last line is a marker that lets a rerun find the issue again. Add a `## Blocked by` section, listing the blockers as `#<n>`, only for a ticket whose blockers can't be set as native dependencies (below).
 
-**Order.** Take the accepted tickets so that every ticket comes after its blockers. The order in `tickets.json` already does this.
+**Order.** Take the accepted tickets in the order of `tickets.json`, which puts every ticket after its blockers.
 
 **For each accepted ticket with an empty `issue`**
 
-1. Check that its issue doesn't exist yet: an earlier run may have stopped between creating the issue and saving its number. Look for the marker in `gh issue list --state all --limit 500 --json number,body --jq '.[] | select(.body | contains("<marker>")) | .number'`. If it is there, use that number. Otherwise create it with `gh issue create --title ... --body-file ... --label <ready label>`; the number is the end of the URL it prints.
+1. Check that its issue doesn't exist yet: an earlier run may have stopped between creating the issue and saving its number. Look for the marker in `gh issue list --state all --limit 1000 --json number,body --jq '.[] | select(.body | contains("<marker>")) | .number'`. This sees at most 1000 issues: if the repo has that many, also run `gh issue list --search "<marker>" --state all --json number`. If it is there, use that number. Otherwise create it with `gh issue create --title ... --body-file ... --label <ready label>`; the number is the end of the URL it prints.
 2. **At once**, write the number to the ticket's `issue` in `tickets.json`, before anything else: this is what makes a rerun skip it. Then run `render.py` again, and fix what it reports.
 
 **Then, for every accepted ticket, new or not** (this repairs what an earlier run left out; do it for tickets with an `issue` too):

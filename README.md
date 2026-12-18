@@ -71,6 +71,8 @@ In either agent:
 | `why 3` | Show the acceptance criteria of 3 and the reason for its blockers; `why` alone does this for every open ticket |
 | `publish` | Approve the whole list and publish it; only when no ticket is open |
 
+Running the command again for the same spec continues from the saved session, such as after a stopped publish. In a reply copied from the page, `yes to N` and `N: comment` concern ticket N only. Send `publish` alone.
+
 Merging, splitting or dropping a ticket updates the blockers of the tickets it blocked, and reopens those whose meaning
 changed; the next reply says which and why. A UI that shows the page itself can start the skill with `--ui`, such as
 `/mr-to-tickets --ui #42`. The replies then show each ticket's number and title only.

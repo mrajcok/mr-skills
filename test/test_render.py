@@ -124,6 +124,19 @@ class Refuses(Case):
         d = self.mutate(lambda d: d["tickets"][2].pop("delivers"))
         self.assertEqual(self.run_render(d).returncode, 0)
 
+    def test_dropped_ticket_needs_only_an_id_and_status(self):
+        d = self.mutate(lambda d: [d["tickets"][2].pop(k) for k in ("criteria", "blocked_by")])
+        r = self.run_render(d)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_dropped_ticket_with_blockers_is_not_checked(self):
+        d = self.mutate(lambda d: d["tickets"][2].update(blocked_by=[3, 99]))
+        self.assertEqual(self.run_render(d).returncode, 0)
+
+    def test_live_ticket_still_needs_blocked_by_and_criteria(self):
+        self.refused(self.mutate(lambda d: d["tickets"][1].pop("blocked_by")), "ticket 2", '"blocked_by"')
+        self.refused(self.mutate(lambda d: d["tickets"][1].pop("criteria")), "ticket 2", '"criteria"')
+
     def test_duplicate_id(self):
         self.refused(self.mutate(lambda d: d["tickets"][1].update(id=1)), "ticket 1", "used twice")
 

@@ -44,14 +44,15 @@ def problems(plan):
         for key in ("title", "delivers", "answer"):
             if key in t and not isinstance(t[key], str):
                 found.append(f'{name}: "{key}" must be text')
-        criteria = t.get("criteria")
-        if not isinstance(criteria, list) or not all(isinstance(c, str) for c in criteria):
-            found.append(f'{name}: "criteria" must be a list of text')
-        blockers = t.get("blocked_by")
-        if not isinstance(blockers, list) or not all(type(b) is int for b in blockers):
-            found.append(f'{name}: "blocked_by" must be a list of numbers')
-            t = dict(t, blocked_by=[])
-            by_id[t["id"]] = t
+        if status != "dropped":
+            criteria = t.get("criteria")
+            if not isinstance(criteria, list) or not all(isinstance(c, str) for c in criteria):
+                found.append(f'{name}: "criteria" must be a list of text')
+            blockers = t.get("blocked_by")
+            if not isinstance(blockers, list) or not all(type(b) is int for b in blockers):
+                found.append(f'{name}: "blocked_by" must be a list of numbers')
+                t = dict(t, blocked_by=[])
+                by_id[t["id"]] = t
         issue = t.get("issue", "")
         if issue != "" and (type(issue) is not int or issue <= 0):
             found.append(f'{name}: "issue" must be empty or an issue number')
