@@ -2,7 +2,7 @@
 
 ## mattpocock/skills
 
-`skills/mr-drill-with-docs` is adapted in part from `grilling` and `domain-modeling` in
+`skills/mr-grill-with-docs` is adapted in part from `grilling` and `domain-modeling` in
 [mattpocock/skills](https://github.com/mattpocock/skills), under this license:
 
 ```

@@ -1,5 +1,5 @@
 ---
-name: mr-drill-with-docs
+name: mr-grill-with-docs
 description: Drill a ticket, plan or idea down to agreed decisions, shown as proposals with fold-out rationale, then record them in the glossary and ADRs.
 disable-model-invocation: true
 ---
@@ -42,7 +42,7 @@ Make these proposals too, when you find them:
 
 ## 3. Present the round
 
-Keep the whole drill in one file, `~/.local/state/mr-drill/<repo>-<ticket or topic>/drill.json`:
+Keep the whole drill in one file, `~/.local/state/mr-grill/<repo>-<ticket or topic>/drill.json`:
 
 ```json
 {
