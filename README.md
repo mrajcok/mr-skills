@@ -55,7 +55,9 @@ In either agent:
    tickets that block it, every ticket after its blockers. A page shows the same tickets.
 3. You answer with a short reply, typed or pasted from the page. The agent revises the list over rounds until no ticket
    is open. Ticket numbers are never reused.
-4. When you accept the whole list, the skill ends. Publishing to GitHub Issues is not built yet.
+4. When you accept the whole list, the agent says so. Nothing is published until you reply `publish`.
+5. `publish` approves the whole list and publishes the accepted tickets as GitHub issues, with `gh`, blockers first.
+   It is refused, naming the open tickets, while any ticket is open. Dropped tickets are never published.
 
 | Reply | Meaning |
 | --- | --- |
@@ -67,10 +69,25 @@ In either agent:
 | `5 blocked by 1 2` | Set exactly those blockers on 5; `5 blocked by none` clears them |
 | `drop 3` | Remove 3 from the plan |
 | `why 3` | Show the acceptance criteria of 3 and the reason for its blockers; `why` alone does this for every open ticket |
+| `publish` | Approve the whole list and publish it; only when no ticket is open |
 
 Merging, splitting or dropping a ticket updates the blockers of the tickets it blocked, and reopens those whose meaning
 changed; the next reply says which and why. A UI that shows the page itself can start the skill with `--ui`, such as
 `/mr-to-tickets --ui #42`. The replies then show each ticket's number and title only.
+
+### What `publish` does
+
+- Each issue's body has a link to the spec, what to build and the acceptance criteria, with no file paths or code.
+- Each issue becomes a sub-issue of the spec, and its blockers become GitHub's own issue dependencies. A "Blocked by"
+  section is used only where GitHub doesn't offer dependencies.
+- Each issue gets the ready label that the repo's `docs/agents/triage-labels.md` gives for an implementation ticket, or
+  `ready-for-agent` when there is no such mapping.
+- After the last ticket, the spec loses `needs-tickets` and keeps `spec`. It is never closed, and its text is never
+  edited.
+- Each issue's number is saved in `tickets.json` as soon as the issue exists. If publishing stops halfway, reply
+  `publish` again (or run the skill again on the same spec): tickets that have an issue are not created again, a ticket
+  whose issue exists but wasn't saved is found by a marker in its body, and every published ticket's sub-issue link,
+  dependencies and label are checked and repaired.
 
 ## Lineage
 
