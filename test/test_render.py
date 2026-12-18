@@ -71,6 +71,13 @@ class Accepts(Case):
         for word in ("Open tickets", "Accepted", "Dropped", "blocks"):
             self.assertIn(word, html)
 
+    def test_page_has_the_reply_controls_and_language(self):
+        self.run_render(valid())
+        html = self.page.read_text(encoding="utf-8")
+        for word in ("Copy reply", "Accept the undecided ones", "Edit blockers", "Split", "Drop",
+                     "would make a circle", "yes to ${", "split ${", "drop ${", "blocked by", "open`"):
+            self.assertIn(word, html)
+
     def test_script_end_tag_stays_in_data(self):
         d = valid()
         d["tickets"][0]["delivers"] = "x </script><script>alert(1)</script>"
