@@ -1,16 +1,16 @@
 ---
 name: mr-grill-with-docs
-description: Drill a ticket, plan or idea down to agreed decisions, shown as proposals with fold-out rationale, then record them in the glossary and ADRs.
+description: Grill a ticket, plan or idea down to agreed decisions, shown as proposals with fold-out rationale, then record them in the glossary and ADRs.
 disable-model-invocation: true
 ---
 
-# Drill with docs
+# Grill with docs
 
 Reach a shared understanding of what to build and how, before any code changes. You propose the answers and the user corrects them. Once everything is decided, record what is worth keeping in `GLOSSARY.md` and `docs/adr/`.
 
 Until the user approves the result, change nothing in the repo.
 
-If the skill's arguments include `--ui`, the skill is running with a UI that shows the user the drill's page. The rest of the arguments name the ticket or topic. `--ui` changes only what your replies show (step 3).
+If the skill's arguments include `--ui`, the skill is running with a UI that shows the user the grilling's page. The rest of the arguments name the ticket or topic. `--ui` changes only what your replies show (step 3).
 
 ## 1. Research
 
@@ -24,7 +24,7 @@ Facts are your job: look up anything that can be looked up, and keep reading unt
 
 For every decision the work needs, write a **proposal**: the answer you recommend, stated as what will be done, not as a question. Each has:
 
-- **A number** that it keeps for the whole drill. Never reuse one.
+- **A number** that it keeps for the whole grilling. Never reuse one.
 - **A title and the proposal**, in a sentence or two. They must make sense to someone who never opens the rationale.
 - **A rationale**: why this, and what it costs.
 - **Alternatives**, lettered A, B, C: only ones a sensible person might choose, each with its main trade-off.
@@ -42,7 +42,7 @@ Make these proposals too, when you find them:
 
 ## 3. Present the round
 
-Keep the whole drill in one file, `~/.local/state/mr-grill/<repo>-<ticket or topic>/drill.json`:
+Keep the whole grilling in one file, `~/.local/state/mr-grill/<repo>-<ticket or topic>/grill.json`:
 
 ```json
 {
@@ -71,7 +71,7 @@ Keep the whole drill in one file, `~/.local/state/mr-grill/<repo>-<ticket or top
 - `summary` is your one-line reading of the user's last reply. Leave it empty in round 1.
 - All text is plain text.
 
-Then run `python3 <this skill's folder>/render.py <path to drill.json>`. It checks the file and writes `drill.html` beside it, a page with the rationale and alternatives in fold-outs. Fix whatever it reports.
+Then run `python3 <this skill's folder>/render.py <path to grill.json>`. It checks the file and writes `grill.html` beside it, a page with the rationale and alternatives in fold-outs. Fix whatever it reports.
 
 Without `--ui`, the user must be able to answer from your reply alone, without opening the page. In your reply, give:
 
@@ -103,13 +103,13 @@ Replies will be terse. Work out the intent rather than asking about it; your one
 - Assume that the user read no further than the last proposal they mention. Those below it stay open.
 - A reply copied from the page names each proposal that was open, so take it literally. `open` there means undecided.
 - The user can change a decided proposal at any time, by its number.
-- `why` asks for detail and decides nothing. Print the full rationale and alternatives from `drill.json`, as written there, and wait. If the same reply also answers proposals, apply those answers as usual.
+- `why` asks for detail and decides nothing. Print the full rationale and alternatives from `grill.json`, as written there, and wait. If the same reply also answers proposals, apply those answers as usual.
 
 **When an answer differs from what was proposed, or a decided one changes,** revisit everything that depends on it, directly or through others. Rewrite, drop or reopen only what no longer holds. Leave every other decision alone, and say which ones you reopened and why.
 
 Then propose the next round: what is still open, plus what the new decisions have unblocked. Look up any new facts first.
 
-The drill is finished when nothing is open, nothing is left to look up and you are assuming nothing that the user hasn't seen.
+The grilling is finished when nothing is open, nothing is left to look up and you are assuming nothing that the user hasn't seen.
 
 ## 5. Record
 

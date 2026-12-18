@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Drill</title>
+<title>Grilling</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -56,9 +56,9 @@
   </div>
 </div></footer>
 
-<script type="application/json" id="data">__DRILL__</script>
+<script type="application/json" id="data">__GRILL__</script>
 <script>
-const drill = JSON.parse(document.getElementById("data").textContent);
+const grill = JSON.parse(document.getElementById("data").textContent);
 const byId = id => document.getElementById(id);
 const answers = new Map(); // proposal number -> {choice, comment}
 
@@ -72,7 +72,7 @@ function el(tag, text, className) {
 // Every proposal that depends on this one, directly or through others.
 function dependents(id) {
   const found = new Set();
-  const visit = n => drill.proposals.forEach(p => {
+  const visit = n => grill.proposals.forEach(p => {
     if ((p.depends_on || []).includes(n) && p.status !== "dropped" && !found.has(p.id)) {
       found.add(p.id);
       visit(p.id);
@@ -142,7 +142,7 @@ function choose(box, answer, choice) {
 function update() {
   const lines = [];
   let open = 0;
-  drill.proposals.forEach(p => {
+  grill.proposals.forEach(p => {
     const a = answers.get(p.id);
     if (!a) return;
     const answered = a.choice || a.comment;
@@ -155,14 +155,14 @@ function update() {
   byId("count").textContent = open ? `${open} undecided` : "All answered";
 }
 
-document.title = byId("title").textContent = drill.title;
-byId("about").textContent = [drill.source, `Round ${drill.round}`].filter(Boolean).join(" · ");
-byId("summary").textContent = drill.summary || "";
+document.title = byId("title").textContent = grill.title;
+byId("about").textContent = [grill.source, `Round ${grill.round}`].filter(Boolean).join(" · ");
+byId("summary").textContent = grill.summary || "";
 for (const [status, heading] of [["open", "Open proposals"], ["decided", "Decided"], ["dropped", "Dropped"]]) {
-  const some = drill.proposals.filter(p => p.status === status);
+  const some = grill.proposals.filter(p => p.status === status);
   if (some.length) byId(status).append(el("h2", heading), ...some.map(card));
 }
-byId("all").onclick = () => drill.proposals.forEach(p => {
+byId("all").onclick = () => grill.proposals.forEach(p => {
   const a = answers.get(p.id);
   if (p.status === "open" && !a.choice && !a.comment) choose(byId("p" + p.id), a, "yes");
 });

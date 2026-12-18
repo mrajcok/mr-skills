@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Check a drill.json and write drill.html beside it.
+"""Check a grill.json and write grill.html beside it.
 
-Usage: python3 render.py <path to drill.json>
+Usage: python3 render.py <path to grill.json>
 """
 
 import json
@@ -13,19 +13,19 @@ import sys
 STATUSES = ("open", "decided", "dropped")
 
 
-def problems(drill):
-    """Return what is wrong with the drill, as a list of messages."""
-    if not isinstance(drill, dict):
+def problems(grill):
+    """Return what is wrong with the grilling, as a list of messages."""
+    if not isinstance(grill, dict):
         return ["the file must hold a JSON object"]
     found = []
     for key, kind in (("title", str), ("round", int), ("proposals", list)):
-        if not isinstance(drill.get(key), kind):
+        if not isinstance(grill.get(key), kind):
             found.append(f'"{key}" is missing or has the wrong type')
     if found:
         return found
 
     needs = {}
-    for place, p in enumerate(drill["proposals"], 1):
+    for place, p in enumerate(grill["proposals"], 1):
         if not isinstance(p, dict) or type(p.get("id")) is not int:
             found.append(f'proposal at position {place}: "id" must be a number')
             continue
@@ -72,18 +72,18 @@ def main():
         sys.exit(__doc__.strip())
     source = pathlib.Path(sys.argv[1]).expanduser().resolve()
     try:
-        drill = json.loads(source.read_text(encoding="utf-8"))
+        grill = json.loads(source.read_text(encoding="utf-8"))
     except (OSError, ValueError) as err:
         sys.exit(f"Can't read {source}: {err}")
-    found = problems(drill)
+    found = problems(grill)
     if found:
         sys.exit(f"{source} has problems:\n" + "\n".join(f"- {f}" for f in found))
 
-    # "<" is escaped so that no text in the drill can end the script element.
-    data = json.dumps(drill).replace("<", "\\u003c")
+    # "<" is escaped so that no text in the grilling can end the script element.
+    data = json.dumps(grill).replace("<", "\\u003c")
     template = pathlib.Path(__file__).resolve().with_name("page.html").read_text(encoding="utf-8")
     page = source.with_suffix(".html")
-    page.write_text(template.replace("__DRILL__", data, 1), encoding="utf-8")
+    page.write_text(template.replace("__GRILL__", data, 1), encoding="utf-8")
 
     print(page)
     if shutil.which("wslpath"):

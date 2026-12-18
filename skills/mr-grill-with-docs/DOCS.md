@@ -32,7 +32,7 @@ Write one only if all three are true:
 2. **Surprising:** a future reader would wonder why it was done this way.
 3. **A real trade-off:** there were sensible alternatives.
 
-A drill produces many decisions and few ADRs. The rest belong in the spec.
+A grilling produces many decisions and few ADRs. The rest belong in the spec.
 
 Name it `docs/adr/NNNN-short-title.md`, numbered one above the highest there:
 
@@ -42,6 +42,6 @@ Name it `docs/adr/NNNN-short-title.md`, numbered one above the highest there:
 One to three sentences: the situation, the decision and the reason.
 ```
 
-Add `## Considered Options` if the rejected alternatives are worth remembering; the drill's alternatives are a good source. Add `## Consequences` if there are effects that a reader wouldn't expect.
+Add `## Considered Options` if the rejected alternatives are worth remembering; the grilling's alternatives are a good source. Add `## Consequences` if there are effects that a reader wouldn't expect.
 
 If a decision replaces an older ADR, write the new one, list the old approach under its considered options, and delete the old file.

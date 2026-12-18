@@ -4,7 +4,7 @@ My skills for coding agents. Each one records which skills it was derived from, 
 
 | Skill | What it does |
 | --- | --- |
-| [`mr-grill-with-docs`](skills/mr-grill-with-docs/SKILL.md) | Drills a ticket, plan or idea down to agreed decisions, then records them in the glossary and ADRs |
+| [`mr-grill-with-docs`](skills/mr-grill-with-docs/SKILL.md) | Grills a ticket, plan or idea down to agreed decisions, then records them in the glossary and ADRs |
 
 ## Install
 
