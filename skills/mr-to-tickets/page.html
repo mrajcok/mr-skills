@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tickets</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#fbfbf9, #17181a);
+    --card: light-dark(#ffffff, #202225);
+    --text: light-dark(#1d1f21, #e6e6e3);
+    --soft: light-dark(#5d6166, #a3a7ac);
+    --line: light-dark(#dcdcd6, #383b40);
+    --accent: light-dark(#1f5f8b, #7cb8e0);
+    --on-accent: light-dark(#ffffff, #10202b);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 46rem; margin: 0 auto; padding: 2rem 1rem; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  h2 { font-size: 1rem; margin: 2rem 0 .5rem; }
+  h3 { font-size: 1.05rem; margin: 0; }
+  p { margin: .4rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .soft { color: var(--soft); font-size: .875rem; }
+  article { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1rem; margin: .75rem 0; }
+  details { margin: .6rem 0; }
+  summary { cursor: pointer; color: var(--accent); }
+  ol { list-style: none; padding: 0; margin: .4rem 0; }
+  .choices { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+  button { font: inherit; font-size: .875rem; padding: .3rem .75rem; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+  button[aria-pressed="true"], #copy { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  textarea { font: inherit; font-size: .9rem; width: 100%; margin-top: .5rem; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  footer { position: fixed; inset: auto 0 0; background: var(--card); border-top: 1px solid var(--line); }
+  footer > div { max-width: 46rem; margin: 0 auto; padding: .75rem 1rem; }
+  footer .choices { margin-top: .5rem; align-items: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title"></h1>
+  <p class="soft" id="about"></p>
+  <p id="summary"></p>
+  <section id="open"></section>
+  <section id="accepted"></section>
+  <section id="dropped"></section>
+</main>
+
+<script type="application/json" id="data">__TICKETS__</script>
+<script>
+const plan = JSON.parse(document.getElementById("data").textContent);
+const byId = id => document.getElementById(id);
+
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+// The tickets that this one directly blocks, and are not dropped.
+function blocks(id) {
+  return plan.tickets
+    .filter(t => t.status !== "dropped" && (t.blocked_by || []).includes(id))
+    .map(t => t.id);
+}
+
+function card(t) {
+  const box = el("article");
+  box.id = "t" + t.id;
+  box.append(el("h3", `${t.id}. ${t.title}`));
+  if (t.delivers) box.append(el("p", t.delivers));
+  if (t.answer) box.append(el("p", `Answer: ${t.answer}`));
+  if (t.issue) box.append(el("p", `Issue #${t.issue}`, "soft"));
+
+  const criteria = t.criteria || [];
+  if (criteria.length) {
+    const fold = el("details");
+    fold.append(el("summary", `Acceptance criteria (${criteria.length})`));
+    const list = el("ul");
+    criteria.forEach(c => list.append(el("li", c)));
+    fold.append(list);
+    box.append(fold);
+  }
+
+  if (t.status === "dropped") return box;
+  const links = [];
+  if ((t.blocked_by || []).length) links.push(`Blocked by ${t.blocked_by.join(", ")}`);
+  const after = blocks(t.id);
+  if (after.length) links.push(`Blocks ${after.join(", ")}`);
+  if (links.length) box.append(el("p", links.join(". ") + ".", "soft"));
+  return box;
+}
+
+document.title = byId("title").textContent = plan.title;
+byId("about").textContent = [plan.source, `Round ${plan.round}`].filter(Boolean).join(" \u00b7 ");
+byId("summary").textContent = plan.summary || "";
+for (const [status, heading] of [["open", "Open tickets"], ["accepted", "Accepted"], ["dropped", "Dropped"]]) {
+  const some = plan.tickets.filter(t => t.status === status);
+  if (some.length) byId(status).append(el("h2", heading), ...some.map(card));
+}
+</script>
+</body>
+</html>
