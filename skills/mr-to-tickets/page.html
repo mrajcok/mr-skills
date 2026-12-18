@@ -17,7 +17,7 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
-  main { max-width: 46rem; margin: 0 auto; padding: 2rem 1rem; }
+  main { max-width: 46rem; margin: 0 auto; padding: 2rem 1rem 16rem; }
   h1 { font-size: 1.5rem; margin: 0; }
   h2 { font-size: 1rem; margin: 2rem 0 .5rem; }
   h3 { font-size: 1.05rem; margin: 0; }
@@ -31,6 +31,11 @@
   button { font: inherit; font-size: .875rem; padding: .3rem .75rem; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
   button[aria-pressed="true"], #copy { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   textarea { font: inherit; font-size: .9rem; width: 100%; margin-top: .5rem; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: inherit; }
+  select { font: inherit; font-size: .875rem; padding: .3rem .5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: inherit; }
+  fieldset { border: 0; margin: .4rem 0; padding: 0; }
+  legend { padding: 0; }
+  label.pick { display: inline-block; margin-right: 1rem; }
+  .notice { color: var(--accent); font-weight: 600; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   footer { position: fixed; inset: auto 0 0; background: var(--card); border-top: 1px solid var(--line); }
   footer > div { max-width: 46rem; margin: 0 auto; padding: .75rem 1rem; }
@@ -46,11 +51,25 @@
   <section id="accepted"></section>
   <section id="dropped"></section>
 </main>
+<footer><div>
+  <label class="soft" for="reply">Your reply, to paste into the session</label>
+  <textarea id="reply" rows="4" readonly></textarea>
+  <div class="choices">
+    <button id="copy" type="button">Copy reply</button>
+    <button id="all" type="button">Accept the undecided ones</button>
+    <span class="soft" id="count" role="status"></span>
+    <span class="notice" id="notice" role="alert"></span>
+  </div>
+</div></footer>
 
 <script type="application/json" id="data">__TICKETS__</script>
 <script>
 const plan = JSON.parse(document.getElementById("data").textContent);
 const byId = id => document.getElementById(id);
+const answers = new Map(); // ticket id -> {choice, how, comment, blockers}
+const merges = new Map();  // ticket id -> the Set of ids merged together, shared by all of them
+const ids = () => plan.tickets.filter(t => t.status !== "dropped").map(t => t.id);
+const same = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 
 function el(tag, text, className) {
   const node = document.createElement(tag);
@@ -90,7 +109,164 @@ function card(t) {
   const after = blocks(t.id);
   if (after.length) links.push(`Blocks ${after.join(", ")}`);
   if (links.length) box.append(el("p", links.join(". ") + ".", "soft"));
+
+  const answer = { choice: "", how: "", comment: "", blockers: [...(t.blocked_by || [])] };
+  answers.set(t.id, answer);
+  const row = el("div", "", "choices");
+  const choices = t.status === "open" ? [["yes", "Accept"]] : [];
+  choices.push(["split", "Split"], ["drop", "Drop"]);
+  choices.forEach(([choice, label]) => {
+    const button = el("button", label);
+    button.type = "button";
+    button.dataset.choice = choice;
+    button.setAttribute("aria-pressed", "false");
+    button.onclick = () => choose(t.id, answer.choice === choice ? "" : choice);
+    row.append(button);
+  });
+  const merge = el("select");
+  merge.setAttribute("aria-label", `Merge ${t.id} with`);
+  merge.dataset.merge = t.id;
+  merge.onchange = () => { if (merge.value) joinMerge(t.id, Number(merge.value)); merge.value = ""; };
+  const unmerge = el("button", "Stop merging");
+  unmerge.type = "button";
+  unmerge.dataset.unmerge = t.id;
+  unmerge.onclick = () => leaveMerge(t.id);
+  row.append(merge, unmerge);
+
+  const how = el("textarea");
+  how.rows = 1;
+  how.placeholder = "How to split it (optional)";
+  how.setAttribute("aria-label", `How to split ${t.id}`);
+  how.oninput = () => { answer.how = tidy(how.value); update(); };
+
+  const fold = el("details");
+  fold.dataset.blockers = t.id;
+  fold.append(el("summary", "Edit blockers"));
+  const group = el("fieldset");
+  group.append(el("legend", `Ticket ${t.id} is blocked by`, "soft"));
+  ids().filter(other => other !== t.id).forEach(other => {
+    const label = el("label", "", "pick");
+    const box2 = document.createElement("input");
+    box2.type = "checkbox";
+    box2.value = other;
+    box2.checked = answer.blockers.includes(other);
+    box2.onchange = () => setBlocker(t.id, other, box2);
+    label.append(box2, ` ${other}`);
+    group.append(label);
+  });
+  fold.append(group);
+
+  const comment = el("textarea");
+  comment.rows = 1;
+  comment.placeholder = "Comment";
+  comment.setAttribute("aria-label", `Comment on ${t.id}`);
+  comment.oninput = () => { answer.comment = tidy(comment.value); update(); };
+  box.append(row, how, fold, comment);
   return box;
+}
+
+const tidy = text => text.trim().replace(/\s+/g, " ");
+
+function choose(id, choice) {
+  leaveMerge(id, true);
+  answers.get(id).choice = choice;
+  update();
+}
+
+function joinMerge(id, other) {
+  const group = new Set([...(merges.get(id) || [id]), ...(merges.get(other) || [other])]);
+  group.forEach(n => {
+    merges.set(n, group);
+    answers.get(n).choice = "";
+  });
+  update();
+}
+
+function leaveMerge(id, quiet) {
+  const group = merges.get(id);
+  if (!group) return;
+  group.delete(id);
+  merges.delete(id);
+  if (group.size === 1) merges.delete([...group][0]);
+  if (!quiet) update();
+}
+
+// A chain of blockers from one ticket down to another, using the blockers as edited so far.
+function chain(from, to) {
+  const seen = new Set();
+  const walk = path => {
+    const last = path[path.length - 1];
+    if (last === to) return path;
+    if (seen.has(last)) return null;
+    seen.add(last);
+    for (const next of answers.get(last).blockers) {
+      const found = walk([...path, next]);
+      if (found) return found;
+    }
+    return null;
+  };
+  return walk([from]);
+}
+
+function setBlocker(id, other, box) {
+  const answer = answers.get(id);
+  if (!box.checked) {
+    answer.blockers = answer.blockers.filter(n => n !== other);
+    byId("notice").textContent = "";
+    return update();
+  }
+  const loop = chain(other, id);
+  if (loop) {
+    box.checked = false;
+    byId("notice").textContent = `Refused: ${other} is already blocked by ${id}` +
+      (loop.length > 2 ? ` through ${loop.slice(1, -1).join(", ")}` : "") +
+      `, so ${id} blocked by ${other} would make a circle.`;
+    return;
+  }
+  answer.blockers.push(other);
+  byId("notice").textContent = "";
+  update();
+}
+
+// What the person has said about a ticket: a decision, a merge, a blocker edit or a comment.
+function answered(t) {
+  const a = answers.get(t.id);
+  return Boolean(a.choice || merges.has(t.id) || a.comment || !same(a.blockers, t.blocked_by || []));
+}
+
+function update() {
+  const lines = [];
+  let open = 0;
+  plan.tickets.forEach(t => {
+    const a = answers.get(t.id);
+    if (!a) return;
+    if (t.status === "open" && !answered(t)) { open++; lines.push(`${t.id} open`); return; }
+    const group = merges.get(t.id);
+    if (group && t.id === Math.min(...group)) lines.push([...group].sort((x, y) => x - y).join("+"));
+    if (a.choice === "yes") lines.push(`yes to ${t.id}`);
+    if (a.choice === "split") lines.push(a.how ? `split ${t.id}: ${a.how}` : `split ${t.id}`);
+    if (a.choice === "drop") lines.push(`drop ${t.id}`);
+    if (!same(a.blockers, t.blocked_by || []))
+      lines.push(`${t.id} blocked by ${a.blockers.length ? a.blockers.slice().sort((x, y) => x - y).join(" ") : "none"}`);
+    if (a.comment) lines.push(`${t.id}: ${a.comment}`);
+  });
+  byId("reply").value = lines.join("\n");
+  byId("count").textContent = open ? `${open} undecided` : "All answered";
+  document.querySelectorAll("button[data-choice]").forEach(b => {
+    const id = Number(b.closest("article").id.slice(1));
+    b.setAttribute("aria-pressed", String(answers.get(id).choice === b.dataset.choice));
+  });
+  document.querySelectorAll("textarea[aria-label^='How to split']").forEach(x => {
+    x.hidden = answers.get(Number(x.closest("article").id.slice(1))).choice !== "split";
+  });
+  document.querySelectorAll("select[data-merge]").forEach(select => {
+    const id = Number(select.dataset.merge);
+    const group = merges.get(id);
+    select.replaceChildren(new Option(group ? `Merged with ${[...group].filter(n => n !== id).join(", ")}; add another` : "Merge with\u2026", ""),
+      ...ids().filter(n => n !== id && !(group && group.has(n))).map(n => new Option(String(n), String(n))));
+    select.value = "";
+    select.closest("article").querySelector("button[data-unmerge]").hidden = !group;
+  });
 }
 
 document.title = byId("title").textContent = plan.title;
@@ -100,6 +276,16 @@ for (const [status, heading] of [["open", "Open tickets"], ["accepted", "Accepte
   const some = plan.tickets.filter(t => t.status === status);
   if (some.length) byId(status).append(el("h2", heading), ...some.map(card));
 }
+byId("all").onclick = () => plan.tickets.forEach(t => {
+  if (t.status === "open" && !answered(t)) choose(t.id, "yes");
+});
+byId("copy").onclick = async () => {
+  const reply = byId("reply");
+  reply.select();
+  try { await navigator.clipboard.writeText(reply.value); } catch { document.execCommand("copy"); }
+  byId("count").textContent = "Copied";
+};
+update();
 </script>
 </body>
 </html>
