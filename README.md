@@ -5,6 +5,7 @@ My skills for coding agents. Each one records which skills it was derived from, 
 | Skill | What it does |
 | --- | --- |
 | [`mr-grill-with-docs`](skills/mr-grill-with-docs/SKILL.md) | Grills a ticket, plan or idea down to agreed decisions, then records them in the glossary and ADRs |
+| [`mr-to-tickets`](skills/mr-to-tickets/SKILL.md) | Splits a spec into thin vertical-slice tickets with blocking edges, revised over rounds until all are agreed |
 
 ## Install
 
@@ -19,7 +20,7 @@ npx skills add mrajcok/mr-skills --global --agent claude-code github-copilot   #
 Or copy a skill's whole folder to `~/.claude/skills/` for Claude Code, or `~/.copilot/skills/` for Copilot CLI. In a
 session that is already open, Copilot CLI needs `/skills reload`.
 
-`mr-grill-with-docs` needs Python 3 to make its page.
+`mr-grill-with-docs` and `mr-to-tickets` need Python 3 to make their pages.
 
 ## `mr-grill-with-docs`
 
@@ -40,6 +41,36 @@ In either agent:
 
 A UI that shows the page itself can start the skill with `--ui`, such as `/mr-grill-with-docs --ui #42`. The replies
 then leave the rationale and alternatives to the page.
+
+## `mr-to-tickets`
+
+In either agent:
+
+```
+/mr-to-tickets #42
+```
+
+1. The agent reads the spec and the comments of people who work on the repo, then the code, glossary and ADRs it touches.
+2. It proposes numbered tickets, each a thin vertical slice with what it delivers, its acceptance criteria and the
+   tickets that block it, every ticket after its blockers. A page shows the same tickets.
+3. You answer with a short reply, typed or pasted from the page. The agent revises the list over rounds until no ticket
+   is open. Ticket numbers are never reused.
+4. When you accept the whole list, the skill ends. Publishing to GitHub Issues is not built yet.
+
+| Reply | Meaning |
+| --- | --- |
+| `yes` | Accept every open ticket |
+| `yes to 4` | Accept the open tickets down to 4; the rest stay open |
+| `3: <comment>` | Push back on 3, and accept the open ones above it |
+| `3+4` | Merge tickets into one new ticket (`3+4+6` also works) |
+| `split 3: <how>` | Replace 3 with new tickets split as you describe; `split 3` lets the agent propose the split |
+| `5 blocked by 1 2` | Set exactly those blockers on 5; `5 blocked by none` clears them |
+| `drop 3` | Remove 3 from the plan |
+| `why 3` | Show the acceptance criteria of 3 and the reason for its blockers; `why` alone does this for every open ticket |
+
+Merging, splitting or dropping a ticket updates the blockers of the tickets it blocked, and reopens those whose meaning
+changed; the next reply says which and why. A UI that shows the page itself can start the skill with `--ui`, such as
+`/mr-to-tickets --ui #42`. The replies then show each ticket's number and title only.
 
 ## Lineage
 
@@ -70,8 +101,8 @@ The check has two limits:
   Actions tab.
 - It watches only each source's folder, so it doesn't notice a new or changed license at the top of the source's repo.
 
-`mr-grill-with-docs` is adapted from `grilling` and `domain-modeling` in
-[mattpocock/skills](https://github.com/mattpocock/skills) by Matt Pocock, and builds on ideas from
+`mr-grill-with-docs` is adapted from `grilling` and `domain-modeling`, and `mr-to-tickets` from `to-tickets`, in
+[mattpocock/skills](https://github.com/mattpocock/skills) by Matt Pocock. `mr-grill-with-docs` also builds on ideas from
 [`lplan`](https://github.com/lucasmeijer/lucas-skills) by Lucas Meijer.
 
 ## License
