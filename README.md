@@ -115,6 +115,7 @@ session's changes, name it, such as `/mr-simplify main..HEAD`.
 
 Each skill has a `lineage.yml` that lists its sources: the repo, the folder, the commit it was derived from, the last
 commit reviewed since, and what was taken.
+A source that isn't a repo, such as a talk, has its URL instead, and is never checked.
 
 Every Monday, a [GitHub Action](.github/workflows/lineage.yml) looks for newer commits to each source's folder, and
 opens an issue labelled `lineage` for each source that has changed. To check at any time, without opening issues (needs
@@ -143,6 +144,8 @@ The check has two limits:
 `mr-grill-with-docs` is adapted from `grilling` and `domain-modeling`, and `mr-to-tickets` from `to-tickets`, in
 [mattpocock/skills](https://github.com/mattpocock/skills) by Matt Pocock. `mr-grill-with-docs` also builds on ideas from
 [`lplan`](https://github.com/lucasmeijer/lucas-skills) by Lucas Meijer.
+`mr-simplify` is adapted from the `/simplify` prompt in Lucas Meijer's talk
+[Forget AGI. You're Surrounded by Low-Hanging Fruit](https://www.youtube.com/watch?v=-ZQHi-OiED0).
 
 ## License
 

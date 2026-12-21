@@ -1,0 +1,12 @@
+# The sources this skill was derived from. Same fields as mr-grill-with-docs/lineage.yml, except that a source
+# without a repo, such as a talk, has a url instead of repo, path and commits, and is never checked for news.
+
+sources:
+  - name: forget-agi-talk
+    url: https://www.youtube.com/watch?v=-ZQHi-OiED0
+    author: Lucas Meijer
+    title: "Forget AGI. You're Surrounded by Low-Hanging Fruit"
+    license: none   # so ideas only, in new words
+    took: >-
+      The /simplify prompt: review the whole body of work, apply missed simplifications, share code worth sharing,
+      remove dead code and leftovers from previous attempts, and do the shortcuts properly.

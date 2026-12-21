@@ -104,6 +104,9 @@ def main():
     for file in sorted(ROOT.glob("skills/*/lineage.yml")):
         skill = file.parent.name
         for source in yaml.safe_load(file.read_text(encoding="utf-8"))["sources"]:
+            if "repo" not in source:
+                print(f"{skill}: {source['name']}: not a repo, not checked")
+                continue
             # One source that can't be checked must not hide news about the others.
             try:
                 commits = commits_since(source["repo"], source["path"], source["reviewed"])
