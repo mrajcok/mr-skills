@@ -6,6 +6,7 @@ My skills for coding agents. Each one records which skills it was derived from, 
 | --- | --- |
 | [`mr-grill-with-docs`](skills/mr-grill-with-docs/SKILL.md) | Grills a ticket, plan or idea down to agreed decisions, then records them in the glossary and ADRs |
 | [`mr-to-tickets`](skills/mr-to-tickets/SKILL.md) | Splits a spec into thin vertical-slice tickets with blocking edges, revised over rounds until all are agreed |
+| [`mr-simplify`](skills/mr-simplify/SKILL.md) | Reviews the agent's whole body of work and applies what it missed: simplifications, shared code, dead code, leftovers and shortcuts |
 
 ## Install
 
@@ -90,6 +91,25 @@ changed; the next reply says which and why. A UI that shows the page itself can 
   `publish` again (or run the skill again on the same spec): tickets that have an issue are not created again, a ticket
   whose issue exists but wasn't saved is found by a marker in its body, and every published ticket's sub-issue link,
   dependencies and label are checked and repaired.
+
+## `mr-simplify`
+
+In either agent, after a piece of work:
+
+```
+/mr-simplify
+```
+
+The agent rereads everything it changed in the session as one finished piece, then:
+
+1. Applies the simplifications it missed.
+2. Shares code that makes sense to share, including helpers the repo already has.
+3. Removes code that is now dead.
+4. Removes leftovers from earlier attempts.
+5. Does the shortcuts it took properly, and asks you when doing one properly needs your decision.
+
+It runs the tests, linters and build, then reports what it changed and what it left. To review something other than the
+session's changes, name it, such as `/mr-simplify main..HEAD`.
 
 ## Lineage
 
