@@ -5,7 +5,7 @@ My skills for coding agents. Each one records which skills it was derived from, 
 | Skill | What it does |
 | --- | --- |
 | [`mr-grill-with-docs`](skills/mr-grill-with-docs/SKILL.md) | Grills a ticket, plan or idea down to agreed decisions, then records them in the glossary and ADRs |
-| [`mr-to-tickets`](skills/mr-to-tickets/SKILL.md) | Splits a spec into thin vertical-slice tickets with blocking edges, revised over rounds until all are agreed |
+| [`mr-to-sub-issues`](skills/mr-to-sub-issues/SKILL.md) | Splits a spec into thin vertical-slice sub-issues with blocking edges, revised over rounds until all are agreed |
 | [`mr-simplify`](skills/mr-simplify/SKILL.md) | Reviews the agent's whole body of work and applies what it missed: simplifications, shared code, dead code, leftovers and shortcuts |
 
 ## Install
@@ -21,7 +21,7 @@ npx skills add mrajcok/mr-skills --global --agent claude-code github-copilot   #
 Or copy a skill's whole folder to `~/.claude/skills/` for Claude Code, or `~/.copilot/skills/` for Copilot CLI. In a
 session that is already open, Copilot CLI needs `/skills reload`.
 
-`mr-grill-with-docs` and `mr-to-tickets` need Python 3 to make their pages.
+`mr-grill-with-docs` and `mr-to-sub-issues` need Python 3 to make their pages.
 
 ## `mr-grill-with-docs`
 
@@ -43,53 +43,53 @@ In either agent:
 A UI that shows the page itself can start the skill with `--ui`, such as `/mr-grill-with-docs --ui #42`. The replies
 then leave the rationale and alternatives to the page.
 
-## `mr-to-tickets`
+## `mr-to-sub-issues`
 
 In either agent:
 
 ```
-/mr-to-tickets #42
+/mr-to-sub-issues #42
 ```
 
 1. The agent reads the spec and the comments of people who work on the repo, then the code, glossary and ADRs it touches.
-2. It proposes numbered tickets, each a thin vertical slice with what it delivers, its acceptance criteria and the
-   tickets that block it, every ticket after its blockers. A page shows the same tickets.
-3. You answer with a short reply, typed or pasted from the page. The agent revises the list over rounds until no ticket
-   is open. Ticket numbers are never reused.
+2. It proposes numbered sub-issues, each a thin vertical slice with what it delivers, its acceptance criteria and the
+   sub-issues that block it, every sub-issue after its blockers. A page shows the same sub-issues.
+3. You answer with a short reply, typed or pasted from the page. The agent revises the list over rounds until no sub-issue
+   is open. Sub-issue numbers are never reused.
 4. When you accept the whole list, the agent says so. Nothing is published until you reply `publish`.
-5. `publish` approves the whole list and publishes the accepted tickets as GitHub issues, with `gh`, blockers first.
-   It is refused, naming the open tickets, while any ticket is open. Dropped tickets are never published.
+5. `publish` approves the whole list and publishes the accepted sub-issues as GitHub issues, with `gh`, blockers first.
+   It is refused, naming the open sub-issues, while any sub-issue is open. Dropped sub-issues are never published.
 
 | Reply | Meaning |
 | --- | --- |
-| `yes` | Accept every open ticket |
-| `yes to 4` | Accept the open tickets down to 4; the rest stay open |
+| `yes` | Accept every open sub-issue |
+| `yes to 4` | Accept the open sub-issues down to 4; the rest stay open |
 | `3: <comment>` | Push back on 3, and accept the open ones above it |
-| `3+4` | Merge tickets into one new ticket (`3+4+6` also works) |
-| `split 3: <how>` | Replace 3 with new tickets split as you describe; `split 3` lets the agent propose the split |
+| `3+4` | Merge sub-issues into one new sub-issue (`3+4+6` also works) |
+| `split 3: <how>` | Replace 3 with new sub-issues split as you describe; `split 3` lets the agent propose the split |
 | `5 blocked by 1 2` | Set exactly those blockers on 5; `5 blocked by none` clears them |
 | `drop 3` | Remove 3 from the plan |
-| `why 3` | Show the acceptance criteria of 3 and the reason for its blockers; `why` alone does this for every open ticket |
-| `publish` | Approve the whole list and publish it; only when no ticket is open |
+| `why 3` | Show the acceptance criteria of 3 and the reason for its blockers; `why` alone does this for every open sub-issue |
+| `publish` | Approve the whole list and publish it; only when no sub-issue is open |
 
-Running the command again for the same spec continues from the saved session, such as after a stopped publish. In a reply copied from the page, `yes to N` and `N: comment` concern ticket N only. Send `publish` alone.
+Running the command again for the same spec continues from the saved session, such as after a stopped publish. In a reply copied from the page, `yes to N` and `N: comment` concern sub-issue N only. Send `publish` alone.
 
-Merging, splitting or dropping a ticket updates the blockers of the tickets it blocked, and reopens those whose meaning
+Merging, splitting or dropping a sub-issue updates the blockers of the sub-issues it blocked, and reopens those whose meaning
 changed; the next reply says which and why. A UI that shows the page itself can start the skill with `--ui`, such as
-`/mr-to-tickets --ui #42`. The replies then show each ticket's number and title only.
+`/mr-to-sub-issues --ui #42`. The replies then show each sub-issue's number and title only.
 
 ### What `publish` does
 
 - Each issue's body has a link to the spec, what to build and the acceptance criteria, with no file paths or code.
 - Each issue becomes a sub-issue of the spec, and its blockers become GitHub's own issue dependencies. A "Blocked by"
   section is used only where GitHub doesn't offer dependencies.
-- Each issue gets the ready label that the repo's `docs/agents/triage-labels.md` gives for an implementation ticket, or
+- Each issue gets the ready label that the repo's `docs/agents/triage-labels.md` gives for an implementation sub-issue, or
   `ready-for-agent` when there is no such mapping.
-- After the last ticket, the spec loses `needs-tickets` and keeps `spec`. It is never closed, and its text is never
+- After the last sub-issue, the spec loses `needs-sub-issues` and keeps `spec`. It is never closed, and its text is never
   edited.
-- Each issue's number is saved in `tickets.json` as soon as the issue exists. If publishing stops halfway, reply
-  `publish` again (or run the skill again on the same spec): tickets that have an issue are not created again, a ticket
-  whose issue exists but wasn't saved is found by a marker in its body, and every published ticket's sub-issue link,
+- Each issue's number is saved in `sub-issues.json` as soon as the issue exists. If publishing stops halfway, reply
+  `publish` again (or run the skill again on the same spec): sub-issues that have an issue are not created again, a sub-issue
+  whose issue exists but wasn't saved is found by a marker in its body, and every published sub-issue's sub-issue link,
   dependencies and label are checked and repaired.
 
 ## `mr-simplify`
@@ -141,7 +141,7 @@ The check has two limits:
   Actions tab.
 - It watches only each source's folder, so it doesn't notice a new or changed license at the top of the source's repo.
 
-`mr-grill-with-docs` is adapted from `grilling` and `domain-modeling`, and `mr-to-tickets` from `to-tickets`, in
+`mr-grill-with-docs` is adapted from `grilling` and `domain-modeling`, and `mr-to-sub-issues` from `to-tickets`, in
 [mattpocock/skills](https://github.com/mattpocock/skills) by Matt Pocock. `mr-grill-with-docs` also builds on ideas from
 [`lplan`](https://github.com/lucasmeijer/lucas-skills) by Lucas Meijer.
 `mr-simplify` is adapted from the `/simplify` prompt in Lucas Meijer's talk
