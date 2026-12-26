@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Check a tickets.json and write tickets.html beside it.
+"""Check a sub-issues.json and write sub-issues.html beside it.
 
-Usage: python3 render.py <path to tickets.json>
+Usage: python3 render.py <path to sub-issues.json>
 """
 
 import json
@@ -18,18 +18,18 @@ def problems(plan):
     if not isinstance(plan, dict):
         return ["the file must hold a JSON object"]
     found = []
-    for key, kind in (("title", str), ("source", str), ("round", int), ("summary", str), ("tickets", list)):
+    for key, kind in (("title", str), ("source", str), ("round", int), ("summary", str), ("sub_issues", list)):
         if not isinstance(plan.get(key), kind) or (kind is int and isinstance(plan[key], bool)):
             found.append(f'"{key}" is missing or has the wrong type')
     if found:
         return found
 
     by_id = {}
-    for place, t in enumerate(plan["tickets"], 1):
+    for place, t in enumerate(plan["sub_issues"], 1):
         if not isinstance(t, dict) or type(t.get("id")) is not int:
-            found.append(f'ticket at position {place}: "id" must be a number')
+            found.append(f'sub-issue at position {place}: "id" must be a number')
             continue
-        name = f"ticket {t['id']}"
+        name = f"sub-issue {t['id']}"
         if t["id"] in by_id:
             found.append(f"{name}: the number is used twice")
             continue
@@ -63,13 +63,13 @@ def problems(plan):
     for n, t in live.items():
         for b in t["blocked_by"]:
             if b == n:
-                found.append(f"ticket {n}: is blocked by itself")
+                found.append(f"sub-issue {n}: is blocked by itself")
             elif b not in by_id:
-                found.append(f"ticket {n}: blocked by {b}, which doesn't exist")
+                found.append(f"sub-issue {n}: blocked by {b}, which doesn't exist")
             elif b not in live:
-                found.append(f"ticket {n}: blocked by {b}, which is dropped")
+                found.append(f"sub-issue {n}: blocked by {b}, which is dropped")
 
-    # Take away tickets whose blockers are all gone; what stays is in, or behind, a circle.
+    # Take away sub-issues whose blockers are all gone; what stays is in, or behind, a circle.
     left = {n: {b for b in t["blocked_by"] if b in live and b != n} for n, t in live.items()}
     while True:
         free = [n for n, bs in left.items() if not bs & left.keys()]
@@ -78,7 +78,7 @@ def problems(plan):
         for n in free:
             del left[n]
     if left:
-        found.append(f"tickets block each other in a circle, among {sorted(left)}")
+        found.append(f"sub-issues block each other in a circle, among {sorted(left)}")
     return found
 
 
@@ -98,7 +98,7 @@ def main():
     data = json.dumps(plan).replace("<", "\\u003c")
     template = pathlib.Path(__file__).resolve().with_name("page.html").read_text(encoding="utf-8")
     page = source.with_suffix(".html")
-    page.write_text(template.replace("__TICKETS__", data, 1), encoding="utf-8")
+    page.write_text(template.replace("__SUB_ISSUES__", data, 1), encoding="utf-8")
 
     print(page)
     if shutil.which("wslpath"):

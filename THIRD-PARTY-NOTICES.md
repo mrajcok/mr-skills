@@ -2,7 +2,7 @@
 
 ## mattpocock/skills
 
-`skills/mr-grill-with-docs` is adapted in part from `grilling` and `domain-modeling`, and `skills/mr-to-tickets` from
+`skills/mr-grill-with-docs` is adapted in part from `grilling` and `domain-modeling`, and `skills/mr-to-sub-issues` from
 `to-tickets`, in [mattpocock/skills](https://github.com/mattpocock/skills), under this license:
 
 ```

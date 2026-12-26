@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tickets</title>
+<title>Sub-issues</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -62,13 +62,13 @@
   </div>
 </div></footer>
 
-<script type="application/json" id="data">__TICKETS__</script>
+<script type="application/json" id="data">__SUB_ISSUES__</script>
 <script>
 const plan = JSON.parse(document.getElementById("data").textContent);
 const byId = id => document.getElementById(id);
-const answers = new Map(); // ticket id -> {choice, how, comment, blockers}
-const merges = new Map();  // ticket id -> the Set of ids merged together, shared by all of them
-const ids = () => plan.tickets.filter(t => t.status !== "dropped").map(t => t.id);
+const answers = new Map(); // sub-issue id -> {choice, how, comment, blockers}
+const merges = new Map();  // sub-issue id -> the Set of ids merged together, shared by all of them
+const ids = () => plan.sub_issues.filter(t => t.status !== "dropped").map(t => t.id);
 const same = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 
 function el(tag, text, className) {
@@ -78,9 +78,9 @@ function el(tag, text, className) {
   return node;
 }
 
-// The tickets that this one directly blocks. Dropped tickets are left out, unless this one is dropped too.
+// The sub-issues that this one directly blocks. Dropped sub-issues are left out, unless this one is dropped too.
 function blocks(id, withDropped) {
-  return plan.tickets
+  return plan.sub_issues
     .filter(t => (withDropped || t.status !== "dropped") && (t.blocked_by || []).includes(id))
     .map(t => t.id);
 }
@@ -143,7 +143,7 @@ function card(t) {
   fold.dataset.blockers = t.id;
   fold.append(el("summary", "Edit blockers"));
   const group = el("fieldset");
-  group.append(el("legend", `Ticket ${t.id} is blocked by`, "soft"));
+  group.append(el("legend", `Sub-issue ${t.id} is blocked by`, "soft"));
   ids().filter(other => other !== t.id).forEach(other => {
     const label = el("label", "", "pick");
     const checkbox = document.createElement("input");
@@ -191,7 +191,7 @@ function leaveMerge(id, quiet) {
   if (!quiet) update();
 }
 
-// A chain of blockers from one ticket down to another, using the blockers as edited so far.
+// A chain of blockers from one sub-issue down to another, using the blockers as edited so far.
 function chain(from, to) {
   const seen = new Set();
   const walk = path => {
@@ -228,7 +228,7 @@ function setBlocker(id, other, box) {
   update();
 }
 
-// What the person has said about a ticket: a decision, a merge, a blocker edit or a comment.
+// What the person has said about a sub-issue: a decision, a merge, a blocker edit or a comment.
 function answered(t) {
   const a = answers.get(t.id);
   return Boolean(a.choice || merges.has(t.id) || a.comment || !same(a.blockers, t.blocked_by || []));
@@ -237,7 +237,7 @@ function answered(t) {
 function update() {
   const lines = [];
   let open = 0;
-  plan.tickets.forEach(t => {
+  plan.sub_issues.forEach(t => {
     const a = answers.get(t.id);
     if (!a) return;
     if (t.status === "open" && !answered(t)) { open++; lines.push(`${t.id} open`); return; }
@@ -272,11 +272,11 @@ function update() {
 document.title = byId("title").textContent = plan.title;
 byId("about").textContent = [plan.source, `Round ${plan.round}`].filter(Boolean).join(" \u00b7 ");
 byId("summary").textContent = plan.summary || "";
-for (const [status, heading] of [["open", "Open tickets"], ["accepted", "Accepted"], ["dropped", "Dropped"]]) {
-  const some = plan.tickets.filter(t => t.status === status);
+for (const [status, heading] of [["open", "Open sub-issues"], ["accepted", "Accepted"], ["dropped", "Dropped"]]) {
+  const some = plan.sub_issues.filter(t => t.status === status);
   if (some.length) byId(status).append(el("h2", heading), ...some.map(card));
 }
-byId("all").onclick = () => plan.tickets.forEach(t => {
+byId("all").onclick = () => plan.sub_issues.forEach(t => {
   if (t.status === "open" && !answered(t)) choose(t.id, "yes");
 });
 byId("copy").onclick = async () => {
